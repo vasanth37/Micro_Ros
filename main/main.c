@@ -1,24 +1,25 @@
 #include <stdio.h>
- #include "freertos/FreeRTOS.h" 
- #include "freertos/task.h" 
- #include "esp_log.h" 
- #include <rcl/rcl.h> 
- #include <rclc/rclc.h> 
- #include <rclc/executor.h> 
- #include <std_msgs/msg/int32.h> 
+#include "freertos/FreeRTOS.h" 
+#include "freertos/task.h" 
+#include "esp_log.h" 
+#include <rcl/rcl.h> 
+#include <rclc/rclc.h> 
+#include <rclc/executor.h> 
+#include <std_msgs/msg/int32.h> 
 
- static const char *TAG = "micro_ros_app"; 
+static const char *TAG = "micro_ros_app"; 
  
- /* micro-ROS entities */ 
- rcl_publisher_t publisher; 
- std_msgs__msg__Int32 msg; 
+/* micro-ROS entities */ 
+rcl_publisher_t publisher; 
+std_msgs__msg__Int32 msg; 
 
- void timer_callback(rcl_timer_t *timer, int64_t last_call_time) 
- { 
+void timer_callback(rcl_timer_t *timer, int64_t last_call_time) 
+{ 
     (void) last_call_time;
  
     if (timer != NULL) 
-    {   msg.data++; 
+    {   
+        msg.data++; 
         rcl_publish(&publisher, &msg, NULL); 
         ESP_LOGI(TAG, "Published fake sensor value: %ld", msg.data); 
     } 
@@ -41,6 +42,7 @@ void micro_ros_task(void *arg)
                                 &node, 
                                 ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int32), 
                                 "fake_sensor_value" ); 
+
     /* Create timer (1 second) */ 
     rclc_timer_init_default( &timer, 
                                 &support, 
@@ -55,6 +57,7 @@ void micro_ros_task(void *arg)
 
     rclc_executor_add_timer(&executor, &timer); msg.data = 0; 
     ESP_LOGI(TAG, "micro-ROS publisher started"); 
+
     while (1) 
     { 
         rclc_executor_spin_some(&executor, RCL_MS_TO_NS(100)); 
@@ -62,12 +65,13 @@ void micro_ros_task(void *arg)
     }
 }
 
-    void app_main(void) 
-    {
-         xTaskCreate( micro_ros_task,
-                     "micro_ros_task", 
-                     8192, // IMPORTANT: stack size
-                      NULL, 
-                      5, 
-                      NULL );
-    }
+void app_main(void) 
+{
+    xTaskCreate( micro_ros_task,
+                "micro_ros_task", 
+                8192, //  stack size
+                NULL, 
+                5, 
+                NULL );
+}
+
